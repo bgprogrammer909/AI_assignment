@@ -23,7 +23,13 @@ EXECUTION FLOW:
     │
     ├─→ evaluate_model() [Test and print metrics]
     │
+    ├─→ plot_confusion_matrix() [Visualize confusion matrix]
+    │
+    ├─→ plot_smote_comparison() [Visualize SMOTE effect]
+    │
     ├─→ plot_feature_importance() [Visualize features]
+    │
+    ├─→ plot_roc_curve() [Visualize ROC curve]
     │
     └─→ predict_customer() [Interactive predictions]
 
@@ -475,9 +481,9 @@ def evaluate_model(model, X_test, y_test):
     print(f"\n[⚠️  WHY RECALL IS CRITICAL FOR CHURN PREDICTION]")
     print(f"  False Negatives (FN) = Missing actual churners")
     print(f"    • Cost: Customer leaves, company loses revenue")
-    print(f"    • Revenue lost: Lifetime value of customer (~${500-5000})")
+    print(f"    • Revenue lost: Lifetime value of customer (~${500}-${5000})")
     print(f"\n  False Positives (FP) = Offering incentive to loyal customers")
-    print(f"    • Cost: Discount/incentive (~${50-200})")
+    print(f"    • Cost: Discount/incentive (~${50}-${200})")
     print(f"    • Customer stays anyway (good for business)")
     print(f"\n  Conclusion:")
     print(f"    • False Negative cost >> False Positive cost")
@@ -511,6 +517,169 @@ def evaluate_model(model, X_test, y_test):
     }
     
     return metrics
+
+
+# =====================================================================
+# FUNCTION 5B: PLOT CONFUSION MATRIX
+# =====================================================================
+# WHAT IT DOES:
+#   Creates a visual heatmap of the confusion matrix
+#   - Shows True Negatives, False Positives, False Negatives, True Positives
+#   - Saves as PNG file
+#
+# WHERE IT'S CALLED:
+#   Called in main() after evaluate_model()
+#
+# RETURNS:
+#   None (but saves PNG file)
+#
+def plot_confusion_matrix(metrics):
+    """
+    Plot confusion matrix as a heatmap.
+    
+    Parameters:
+    -----------
+    metrics : dict
+        Metrics dictionary from evaluate_model()
+    """
+    print("\n" + "="*70)
+    print("FUNCTION 5B: PLOT CONFUSION MATRIX")
+    print("="*70)
+    print("\n[WHAT THIS FUNCTION DOES]")
+    print("  • Creates a heatmap of the confusion matrix")
+    print("  • Shows True Positives, True Negatives, False Positives, False Negatives")
+    print("  • Saves visualization as PNG")
+    
+    print(f"\n[CREATING CONFUSION MATRIX HEATMAP]")
+    
+    cm = metrics['confusion_matrix']
+    
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
+                xticklabels=['No Churn', 'Churn'],
+                yticklabels=['No Churn', 'Churn'],
+                cbar_kws={'label': 'Count'},
+                annot_kws={'size': 14, 'weight': 'bold'},
+                linewidths=2,
+                linecolor='black')
+    
+    plt.xlabel('Predicted Label', fontsize=12, fontweight='bold')
+    plt.ylabel('Actual Label', fontsize=12, fontweight='bold')
+    plt.title('Confusion Matrix - Random Forest Classifier', 
+             fontsize=13, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig('confusion_matrix.png', dpi=300, bbox_inches='tight')
+    print(f"  ✓ Saved as 'confusion_matrix.png'")
+    plt.show()
+    
+    print(f"\n[RESULT]")
+    print(f"  ✓ Confusion matrix visualization complete!")
+
+
+# =====================================================================
+# FUNCTION 5C: PLOT SMOTE BEFORE AND AFTER
+# =====================================================================
+# WHAT IT DOES:
+#   Creates side-by-side comparison of class distribution
+#   - Before SMOTE: Shows class imbalance
+#   - After SMOTE: Shows balanced classes
+#   - Saves as PNG file
+#
+# WHERE IT'S CALLED:
+#   Called in main() after apply_smote()
+#
+# RETURNS:
+#   None (but saves PNG file)
+#
+def plot_smote_comparison(y_train, y_train_smote):
+    """
+    Plot SMOTE before and after comparison.
+    
+    Parameters:
+    -----------
+    y_train : pd.Series
+        Original training target (before SMOTE)
+    y_train_smote : np.ndarray
+        SMOTE-balanced training target (after SMOTE)
+    """
+    print("\n" + "="*70)
+    print("FUNCTION 5C: PLOT SMOTE BEFORE AND AFTER")
+    print("="*70)
+    print("\n[WHAT THIS FUNCTION DOES]")
+    print("  • Creates side-by-side comparison")
+    print("  • Shows class imbalance before SMOTE")
+    print("  • Shows balanced classes after SMOTE")
+    print("  • Saves visualization as PNG")
+    
+    print(f"\n[CREATING SMOTE COMPARISON CHART]")
+    
+    # Count classes
+    before_counts = pd.Series(y_train).value_counts().sort_index()
+    after_counts = pd.Series(y_train_smote).value_counts().sort_index()
+    
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+    
+    # BEFORE SMOTE
+    colors_before = ['#3498db', '#e74c3c']
+    axes[0].bar(['No Churn (0)', 'Churn (1)'], before_counts.values, 
+               color=colors_before, edgecolor='black', linewidth=2, alpha=0.8)
+    axes[0].set_ylabel('Number of Samples', fontsize=11, fontweight='bold')
+    axes[0].set_title('BEFORE SMOTE\n(Imbalanced)', fontsize=12, fontweight='bold')
+    axes[0].grid(axis='y', alpha=0.3)
+    
+    # Add count labels on bars
+    for i, v in enumerate(before_counts.values):
+        axes[0].text(i, v + 50, str(v), ha='center', fontweight='bold', fontsize=11)
+    
+    # Add ratio text
+    ratio_before = before_counts[0] / before_counts[1]
+    axes[0].text(0.5, max(before_counts.values) * 0.9, 
+                f'Imbalance Ratio: {ratio_before:.2f}:1',
+                transform=axes[0].transData, ha='center', fontsize=10,
+                bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8),
+                fontweight='bold')
+    
+    # AFTER SMOTE
+    colors_after = ['#2ecc71', '#f39c12']
+    axes[1].bar(['No Churn (0)', 'Churn (1)'], after_counts.values, 
+               color=colors_after, edgecolor='black', linewidth=2, alpha=0.8)
+    axes[1].set_ylabel('Number of Samples', fontsize=11, fontweight='bold')
+    axes[1].set_title('AFTER SMOTE\n(Balanced)', fontsize=12, fontweight='bold')
+    axes[1].grid(axis='y', alpha=0.3)
+    
+    # Add count labels on bars
+    for i, v in enumerate(after_counts.values):
+        axes[1].text(i, v + 50, str(v), ha='center', fontweight='bold', fontsize=11)
+    
+    # Add ratio text
+    ratio_after = after_counts[0] / after_counts[1]
+    axes[1].text(0.5, max(after_counts.values) * 0.9, 
+                f'Balance Ratio: {ratio_after:.2f}:1',
+                transform=axes[1].transData, ha='center', fontsize=10,
+                bbox=dict(boxstyle='round', facecolor='lightgreen', alpha=0.8),
+                fontweight='bold')
+    
+    # Overall title
+    fig.suptitle('SMOTE: Handling Class Imbalance', fontsize=14, fontweight='bold', y=1.00)
+    
+    plt.tight_layout()
+    plt.savefig('smote_comparison.png', dpi=300, bbox_inches='tight')
+    print(f"  ✓ Saved as 'smote_comparison.png'")
+    plt.show()
+    
+    print(f"\n[SMOTE IMPACT SUMMARY]")
+    print(f"  Before SMOTE:")
+    print(f"    - No Churn: {before_counts[0]} samples")
+    print(f"    - Churn: {before_counts[1]} samples")
+    print(f"    - Imbalance Ratio: {ratio_before:.2f}:1")
+    print(f"\n  After SMOTE:")
+    print(f"    - No Churn: {after_counts[0]} samples")
+    print(f"    - Churn: {after_counts[1]} samples")
+    print(f"    - Balance Ratio: {ratio_after:.2f}:1")
+    print(f"    - Synthetic samples created: {len(y_train_smote) - len(y_train)}")
+    
+    print(f"\n[RESULT]")
+    print(f"  ✓ SMOTE comparison visualization complete!")
 
 
 # =====================================================================
@@ -846,6 +1015,8 @@ def predict_customer(model, scaler, numerical_cols, feature_names):
 #     ├─ apply_smote() → X_train_smote, y_train_smote
 #     ├─ train_model() → model
 #     ├─ evaluate_model() → metrics
+#     ├─ plot_confusion_matrix() [NEW]
+#     ├─ plot_smote_comparison() [NEW]
 #     ├─ plot_roc_curve()
 #     ├─ plot_feature_importance()
 #     └─ predict_customer() [INTERACTIVE MODE]
@@ -867,9 +1038,11 @@ def main():
     print("  Step 4: Apply SMOTE")
     print("  Step 5: Train Model")
     print("  Step 6: Evaluate Model")
-    print("  Step 7: Plot ROC Curve")
-    print("  Step 8: Plot Feature Importance")
-    print("  Step 9: Interactive Predictions")
+    print("  Step 7: Plot Confusion Matrix [NEW]")
+    print("  Step 8: Plot SMOTE Comparison [NEW]")
+    print("  Step 9: Plot ROC Curve")
+    print("  Step 10: Plot Feature Importance")
+    print("  Step 11: Interactive Predictions")
     
     # Step 1: Load data
     print("\n" + "█"*70)
@@ -902,15 +1075,23 @@ def main():
     print("\n" + "█"*70)
     metrics = evaluate_model(model, X_test, y_test)
     
-    # Step 7: Plot ROC curve
+    # Step 7: Plot confusion matrix [NEW]
+    print("\n" + "█"*70)
+    plot_confusion_matrix(metrics)
+    
+    # Step 8: Plot SMOTE comparison [NEW]
+    print("\n" + "█"*70)
+    plot_smote_comparison(y_train, y_train_smote)
+    
+    # Step 9: Plot ROC curve
     print("\n" + "█"*70)
     plot_roc_curve(metrics)
     
-    # Step 8: Plot feature importance
+    # Step 10: Plot feature importance
     print("\n" + "█"*70)
     plot_feature_importance(model, feature_names)
     
-    # Step 9: Interactive prediction
+    # Step 11: Interactive prediction
     print("\n" + "█"*70)
     predict_customer(model, scaler, numerical_cols, feature_names)
     
@@ -919,6 +1100,8 @@ def main():
     print("PROJECT COMPLETED SUCCESSFULLY")
     print("="*70)
     print("\nGenerated Files:")
+    print("  ✓ confusion_matrix.png - Confusion matrix heatmap")
+    print("  ✓ smote_comparison.png - SMOTE before/after comparison")
     print("  ✓ roc_curve.png - ROC curve visualization")
     print("  ✓ feature_importance.png - Top 10 features visualization")
 
