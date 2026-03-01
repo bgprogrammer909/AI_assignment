@@ -98,6 +98,7 @@ def load_data(filepath):
         print(f"  ✓ Data loaded successfully!")
         print(f"  • Total rows: {df.shape[0]}")
         print(f"  • Total columns: {df.shape[1]}")
+        print(f"{df.head()}")
         print(f"  • First few column names: {list(df.columns[:5])}")
         return df
     except FileNotFoundError:
@@ -172,13 +173,17 @@ def preprocess_data(df):
     
     # Step 1: Drop customerID
     print("\n[STEP 1] Dropping customerID...")
+    print(df.head())
     df = df.drop('customerID', axis=1)
+    print(df.head())
     print(f"  ✓ Dropped customerID column")
     
     # Step 2: Convert TotalCharges to numeric
     print("\n[STEP 2] Converting TotalCharges to numeric...")
+    print(df.info())
     df['TotalCharges'] = pd.to_numeric(df['TotalCharges'], errors='coerce')
     missing_before = df['TotalCharges'].isna().sum()
+    print(df.info())
     print(f"  ✓ Converted. Found {missing_before} missing values")
     
     # Step 3: Remove missing values
@@ -190,6 +195,7 @@ def preprocess_data(df):
     print(f"  ✓ Remaining rows: {len(df)}")
     
     # Step 4: Convert Churn to binary
+    print(df.head())
     print("\n[STEP 4] Converting Churn to binary...")
     df['Churn'] = (df['Churn'] == 'Yes').astype(int)
     no_churn = (df['Churn'] == 0).sum()
@@ -198,14 +204,16 @@ def preprocess_data(df):
     print(f"    - No Churn (0): {no_churn} customers ({no_churn/len(df)*100:.1f}%)")
     print(f"    - Churn (1): {yes_churn} customers ({yes_churn/len(df)*100:.1f}%)")
     print(f"    - Class Imbalance Ratio: {no_churn/yes_churn:.2f}:1")
-    
+    print(df.head())
+
     # Step 5: One-hot encode categorical variables
+    print(df.head())
     print("\n[STEP 5] One-hot encoding categorical variables...")
     categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
     df = pd.get_dummies(df, columns=categorical_cols, drop_first=True)
     print(f"  ✓ Encoded {len(categorical_cols)} categorical columns")
     print(f"  ✓ New total columns: {df.shape[1]}")
-    
+    print(df.head())
     # Separate features and target
     X = df.drop('Churn', axis=1)
     y = df['Churn']
